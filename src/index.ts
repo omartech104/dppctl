@@ -13,4 +13,4 @@ const pdfProcess = new PDFProcessor();
 pdfProcess.process(Document[0]!);
 
 const wordProcessor = new WordProcessor();
-wordProcessor.process(Document[4]!);
+wordProcessor.process(Document[3]!);
