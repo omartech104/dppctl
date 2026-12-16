@@ -1,43 +1,62 @@
-import { Document } from "./models/Document.js";
-import { Process } from "./models/Process.js";
-import { PDFProcessor } from "./processors/PDFProcessor.js";
-import { WordProcessor } from "./processors/WordProcessor.js";
-
+import { DocumentType } from "./enums/DocumentType.js";
+import { processFactory } from "./factories/processFactory.js";
+import type { IDocument } from "./interfaces/IDocument.js";
 import { createInterface } from "readline";
-import { readFile } from "node:fs/promises";
-import path, { basename } from "node:path";
+import path from "node:path";
+import fs from "node:fs/promises";
 
 const rl = createInterface({
   input: process.stdin,
   output: process.stdout,
 });
 
-rl.question("Enter File Name: ", async (filename: string) => {
-  // console.log(`You entered ${filename}`);
+function getDocumentType(filename: string): DocumentType {
+  const ext = path.extname(filename).toLowerCase();
+  switch (ext) {
+    case ".txt":
+      return DocumentType.TXT;
+    case ".docx":
+      return DocumentType.WORD;
+    case ".pdf":
+      return DocumentType.PDF;
+    case ".xlsx":
+    case ".xls":
+      return DocumentType.EXCEL;
+    case ".png":
+    case ".jpg":
+    case ".jpeg":
+      return DocumentType.IMAGE;
+    default:
+      throw new Error(`Unsupported file extension: ${ext}`);
+  }
+}
+
+rl.question("Enter Document File Name (e.g., report.txt or essay.docx): ", async (filename: string) => {
   try {
     const cleanName = filename.trim();
-    const resolvedPath = path.resolve(import.meta.dirname, cleanName);
-    const content = await readFile(resolvedPath, "utf-8");
-    console.log(content);
-  } catch (error) {
-    const err = error as NodeJS.ErrnoException;
-    if (err.code === "ENOENT") {
-      console.error(`File not found: ${filename.trim()}`);
-    } else {
-      console.error("Failed to read file:", error);
+    const resolvedPath = path.resolve(process.cwd(), cleanName);
+
+    const stats = await fs.stat(resolvedPath);
+    const docType = getDocumentType(cleanName);
+
+    const doc: IDocument = {
+      id: Date.now(),
+      name: cleanName,
+      type: docType,
+      size: stats.size,
+      path: resolvedPath,
+    };
+
+    const processor = processFactory.getprocessor(docType);
+    if (!processor) {
+      console.error(`No processor found for document type: ${docType}`);
+      return;
     }
+
+    await processor.process(doc);
+  } catch (error) {
+    console.error("Error processing document:", error);
   } finally {
     rl.close();
   }
 });
-// console.log("=== DOCUMENTS ===");
-// console.log(Document);
-//
-// console.log("=== PROCESSES ===");
-// console.log(Process);
-//
-// const pdfProcess = new PDFProcessor();
-// pdfProcess.process(Document[0]!);
-//
-// const wordProcessor = new WordProcessor();
-// wordProcessor.process(Document[3]!);

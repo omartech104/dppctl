@@ -2,5 +2,6 @@ export enum DocumentType {
     PDF,
     WORD,
     EXCEL,
-    IMAGE
+    IMAGE,
+    TXT
 }
