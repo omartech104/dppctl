@@ -3,6 +3,10 @@ import { WordProcessor } from "./processors/WordProcessor.js";
 import { ExcelProcessor } from "./processors/ExcelProcessor.js";
 import { PDFProcessor } from "./processors/PDFProcessor.js";
 import { ImageProcessor } from "./processors/ImageProcessor.js";
+import { FPStrategy } from "./strategies/FPStrategy.js";
+import { CPStrategy } from "./strategies/CPStrategy.js";
+import { HQPStrategy } from "./strategies/HQPStrategy.js";
+import { PContext } from "./strategies/PContext.js";
 import { DocumentType } from "./enums/DocumentType.js";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 import ExcelJS from "exceljs";
@@ -110,7 +114,26 @@ async function runTests() {
     path: sampleImagePath,
   });
 
-  console.log("All processor tests completed successfully!");
+  // 6. Test Processing Strategies with PContext
+  console.log("Testing processing strategies...");
+  const testDoc = {
+    id: 6,
+    name: "report.txt",
+    type: DocumentType.TXT,
+    size: 150,
+    path: txtPath,
+  };
+
+  const context = new PContext(new FPStrategy());
+  await context.executeStrategy(testDoc);
+
+  context.setStrategy(new CPStrategy());
+  await context.executeStrategy(testDoc);
+
+  context.setStrategy(new HQPStrategy());
+  await context.executeStrategy(testDoc);
+
+  console.log("All processor and strategy tests completed successfully!");
 }
 
 runTests().catch((err) => {
